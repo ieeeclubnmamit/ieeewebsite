@@ -1,0 +1,58 @@
+{
+  "name": "ieee-website",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "start": "node server/index.js",
+    "start:cluster": "node server/cluster.js",
+    "migrate": "node server/db/migrations.js up",
+    "migrate:status": "node server/db/migrations.js status",
+    "migrate:rollback": "node server/db/migrations.js down",
+    "check:server": "node --check server/index.js",
+    "load-test": "node load-test/load_test.js",
+    "test": "node --test tests/*.test.js",
+    "test:qa": "vitest run",
+    "test:e2e": "node tests/e2e/qa.e2e.mjs",
+    "verify:prod": "npm run check:server && npm test && npm run test:qa && npm run build"
+  },
+  "dependencies": {
+    "@fontsource/inter-tight": "^5.3.0",
+    "@gsap/react": "^2.1.2",
+    "compression": "^1.8.2",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.3",
+    "firebase": "^13.0.0",
+    "firebase-admin": "^14.6.0",
+    "gsap": "^3.15.0",
+    "helmet": "^8.3.0",
+    "jsqr": "^1.4.0",
+    "lenis": "^1.3.26",
+    "lucide-react": "^0.475.0",
+    "pg": "^8.23.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-icons": "^5.7.0",
+    "react-router-dom": "^7.18.4"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "autocannon": "^9.0.0",
+    "autoprefixer": "^10.4.20",
+    "playwright-core": "^1.66.0",
+    "postcss": "^8.4.49",
+    "supertest": "^7.3.2",
+    "tailwindcss": "^3.4.17",
+    "vite": "^6.0.11",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,42 @@
+services:
+  - type: web
+    name: ieee-nmamit-api
+    runtime: node
+    plan: starter
+    autoDeploy: true
+    buildCommand: npm ci --omit=dev
+    startCommand: npm run migrate && npm start
+    healthCheckPath: /api/ready
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "10000"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: REQUIRE_POSTGRES
+        value: "true"
+      - key: FORCE_HTTPS
+        value: "true"
+      - key: PGSSL_REJECT_UNAUTHORIZED
+        value: "true"
+      - key: CHECK_FIREBASE_REVOKED
+        value: "true"
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+      - key: ALLOWED_HOSTS
+        sync: false
+      - key: FIREBASE_PROJECT_ID
+        sync: false
+      - key: FIREBASE_SERVICE_ACCOUNT_JSON
+        sync: false
+      - key: ADMIN_EMAILS
+        sync: false
+      - key: ADMIN_UIDS
+        sync: false
+      - key: COORDINATOR_EMAILS
+        sync: false
+      - key: COORDINATOR_UIDS
+        sync: false
