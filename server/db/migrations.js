@@ -304,12 +304,17 @@ export async function rollbackLastMigration(dbPool, { allowDestructive = false }
 
 // CLI entrypoint: node server/db/migrations.js [up|down|status]
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { pool, closePostgresPool } = await import('./postgres.js');
   const cmd = process.argv[2] || 'up';
   const allowDestructive = process.argv.includes('--force-drop-all') || process.env.ALLOW_DESTRUCTIVE_ROLLBACK === 'true';
 
-  (async () => {
+  // Defer dynamic import until after this module finishes evaluating to avoid a circular top-level await with postgres.js
+  setImmediate(async () => {
+    let closePostgresPool = null;
     try {
+      const pgMod = await import('./postgres.js');
+      const pool = pgMod.pool;
+      closePostgresPool = pgMod.closePostgresPool;
+
       if (cmd === 'up') {
         console.log('[PostgreSQL Migration] Applying pending non-destructive migrations...');
         await applyPostgresMigrations(pool);
@@ -328,7 +333,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       console.error('[PostgreSQL Migration] Operation failed:', err?.code || 'MIGRATION_ERROR');
       process.exitCode = 1;
     } finally {
-      await closePostgresPool().catch(() => {});
+      if (closePostgresPool) {
+        await closePostgresPool().catch(() => {});
+      }
     }
-  })();
+  });
 }
