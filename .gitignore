@@ -148,7 +148,7 @@ vite.config.ts.timestamp-*
 
 
 # Local runtime data & test results
-data/
+/data/
 load-test/results*
 
 # Cloud & credential secrets (never commit)
