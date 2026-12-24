@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # IEEE NMAMIT Student Branch Website
 
 ## Tech Stack
@@ -74,6 +73,3 @@ All of these respect `prefers-reduced-motion` (animations and pinning are skippe
 - **Sign-in / create account / reset / member-QR** popup: `src/components/AuthModal.jsx` (split layout: artwork panel + form panel). All Firebase/QR logic is unchanged — only the markup and animation were redesigned. The artwork is the shared `ds/LogoArt` component.
 - **Form fields**: `src/components/FloatingLabelInput.jsx` (mono caption, icon cell, accent bar on focus). The event-registration and profile forms use the same field language via their own Tailwind classes.
 - The old unused `src/pages/AuthPage.jsx` was removed (the popup handles `/login` and `/register`).
-=======
-# ieeewebsite
->>>>>>> ac00747bc8b25b672348248ffd705e127f4dc7d3
