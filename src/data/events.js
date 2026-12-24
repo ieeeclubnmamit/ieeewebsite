@@ -118,7 +118,7 @@ export const EVENTS_DATA = [
     venue: 'NMAM Institute of Technology, Nitte',
     time: 'Jan 23–24, 2027 · Starts 09:00 AM IST (24 Hours Non-Stop)',
     description: 'Our annual 24-hour national-level flagship hackathon on January 23 & 24, 2027 bringing student engineering teams together to innovate and build functional software and hardware prototypes with direct industry mentorship.',
-    image: null,
+    image: '/events/astranova-2027.jpg',
     registrationLink: '',
     registrationComingSoon: true,
     isFlagship: true
