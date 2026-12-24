@@ -163,7 +163,7 @@ export default function Navbar({ activePage, onNavigate, theme, onToggleTheme, a
     }
   }, [showCollapsedState, isCompactViewport]);
 
-  const light = theme === 'light' && !open;
+  const light = theme === 'light';
   const tx = light ? 'text-ink' : 'text-white';
   const tx2 = light ? 'text-ink/80 hover:text-ink' : 'text-white/85 hover:text-white';
 
@@ -296,19 +296,19 @@ export default function Navbar({ activePage, onNavigate, theme, onToggleTheme, a
       </header>
 
       {/* full-screen slanted menu */}
-      <div aria-hidden={!open} className={`fixed inset-0 z-[79] bg-ink transition-[clip-path] duration-[800ms] ease-[cubic-bezier(.77,0,.18,1)] lg:hidden ${open ? 'pointer-events-auto' : 'pointer-events-none'}`} style={{ clipPath: open ? 'polygon(0 0, 100% 0, 100% 100%, 0 100%)' : 'polygon(0 0, 100% 0, 100% 0, 0 -12%)' }}>
+      <div aria-hidden={!open} className={`fixed inset-0 z-[79] transition-[clip-path] duration-[800ms] ease-[cubic-bezier(.77,0,.18,1)] lg:hidden ${light ? 'bg-paper text-ink' : 'bg-ink text-white'} ${open ? 'pointer-events-auto' : 'pointer-events-none'}`} style={{ clipPath: open ? 'polygon(0 0, 100% 0, 100% 100%, 0 100%)' : 'polygon(0 0, 100% 0, 100% 0, 0 -12%)' }}>
         <div className="flex h-full flex-col justify-center gap-1 px-8 pt-16">
           {items.map((it, i) => (
-            <button key={it.id} type="button" onClick={() => go(it.id)} tabIndex={open ? 0 : -1} className="overflow-hidden text-left font-heading text-[3rem] font-bold uppercase leading-[1.08] tracking-[-0.02em] text-white" >
+            <button key={it.id} type="button" onClick={() => go(it.id)} tabIndex={open ? 0 : -1} className={`overflow-hidden text-left font-heading text-[3rem] font-bold uppercase leading-[1.08] tracking-[-0.02em] ${light ? 'text-ink' : 'text-white'}`} >
               <span className="block transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)]" style={{ transform: open ? 'translateY(0)' : 'translateY(110%)', transitionDelay: open ? `${250 + i * 70}ms` : '0ms' }}>
-                <span className="mr-3 align-middle font-mono text-xs font-normal text-sky">0{i + 1}</span>{it.label}
+                <span className={`mr-3 align-middle font-mono text-xs font-normal ${light ? 'text-electric' : 'text-sky'}`}>0{i + 1}</span>{it.label}
               </span>
             </button>
           ))}
           {authUser ? (
-            <button type="button" onClick={() => { setOpen(false); onLogout?.(); }} tabIndex={open ? 0 : -1} className="btn-outline mt-8 w-fit !border-white/60 !text-white">Sign out</button>
+            <button type="button" onClick={() => { setOpen(false); onLogout?.(); }} tabIndex={open ? 0 : -1} className={`btn-outline mt-8 w-fit ${light ? '!border-ink/60 !text-ink hover:!border-electric hover:!text-electric' : '!border-white/60 !text-white hover:!border-sky hover:!text-sky'}`}>Sign out</button>
           ) : (
-            onOpenAuth && <button type="button" onClick={() => { setOpen(false); onOpenAuth('login'); }} tabIndex={open ? 0 : -1} className="btn-outline mt-8 w-fit">Sign in</button>
+            onOpenAuth && <button type="button" onClick={() => { setOpen(false); onOpenAuth('login'); }} tabIndex={open ? 0 : -1} className={`btn-outline mt-8 w-fit ${light ? '!border-ink/60 !text-ink hover:!border-electric hover:!text-electric' : '!border-white/60 !text-white hover:!border-sky hover:!text-sky'}`}>Sign in</button>
           )}
         </div>
       </div>
