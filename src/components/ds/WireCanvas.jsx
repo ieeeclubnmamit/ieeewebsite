@@ -104,8 +104,13 @@ export default function WireCanvas({ shape = 'torus', tint = 'white', scale = 0.
     if (pointer) window.addEventListener('pointermove', onMove, { passive: true });
 
     let isDarkTheme = document.documentElement.classList.contains('dark');
+    let darkBlend = isDarkTheme ? 1 : 0;
     const themeObserver = new MutationObserver(() => {
       isDarkTheme = document.documentElement.classList.contains('dark');
+      if (reduce) {
+        darkBlend = isDarkTheme ? 1 : 0;
+        draw(0);
+      }
     });
     themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
@@ -116,6 +121,9 @@ export default function WireCanvas({ shape = 'torus', tint = 'white', scale = 0.
       const sy = currentScrollY; scrollSpin += (sy - lastY) * 0.0016; lastY = sy;
       scrollSpin *= 0.96;
       ptr.x += (ptrT.x - ptr.x) * 0.06; ptr.y += (ptrT.y - ptr.y) * 0.06;
+      const targetBlend = isDarkTheme ? 1 : 0;
+      if (reduce) darkBlend = targetBlend;
+      else darkBlend += (targetBlend - darkBlend) * Math.min(1, dt * 8);
       if (!reduce) t += dt;
 
       const ry = mountain ? Math.sin(t * 0.25) * 0.28 + ptr.x * 0.2 + scrollSpin * 0.2 : t * spin + ptr.x * 0.5 + scrollSpin;
@@ -124,8 +132,16 @@ export default function WireCanvas({ shape = 'torus', tint = 'white', scale = 0.
       const s = Math.min(w, h) * scale * (mountain ? 1.35 : 1) * dpr;
       const cx = (w / 2 + offset[0] * w) * dpr, cy = (h / 2 + offset[1] * h) * dpr;
       const cam = 3.6, f = 3.6;
-      const lightPage = !isDarkTheme;
-      const lineCol = tint === 'contrast' ? (lightPage ? COLORS.white : COLORS.ink) : tint === 'white' && lightPage ? COLORS.ink : col;
+      const mixRgb = (a, b, mix) => {
+        const [r1, g1, b1] = a.split(',').map(Number);
+        const [r2, g2, b2] = b.split(',').map(Number);
+        return `${Math.round(r1 + (r2 - r1) * mix)},${Math.round(g1 + (g2 - g1) * mix)},${Math.round(b1 + (b2 - b1) * mix)}`;
+      };
+      const lineCol = tint === 'contrast'
+        ? mixRgb(COLORS.white, COLORS.ink, darkBlend)
+        : tint === 'white'
+        ? mixRgb(COLORS.ink, COLORS.white, darkBlend)
+        : col;
 
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       for (let b = 0; b < paths.length; b++) paths[b] = new Path2D();

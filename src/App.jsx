@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, lazy, Suspense } from 'react';
+import { flushSync } from 'react-dom';
 import {
   BrowserRouter,
   Routes,
@@ -16,6 +17,7 @@ import ScrollProgress from './components/ScrollProgress.jsx';
 import PageTransition from './components/PageTransition.jsx';
 import PageDecor from './components/ds/PageDecor.jsx';
 import { initSmoothScroll, destroySmoothScroll } from './lib/smoothScroll.js';
+import { prefersReducedMotion } from './lib/motion.js';
 import {
   subscribeToAuthChanges,
   logoutUser,
@@ -422,27 +424,66 @@ export default function App() {
     await logoutUser().catch(() => {});
   }, []);
 
-  // Apply theme
-  useEffect(() => {
-    const root = document.documentElement;
+  const themeRef = useRef(theme);
+  const themeTransitionTimerRef = useRef(null);
 
-    if (theme === 'light') {
+  const applyThemeToRoot = useCallback((nextTheme) => {
+    const root = document.documentElement;
+    if (nextTheme === 'light') {
       root.classList.remove('dark');
       root.classList.add('light');
     } else {
       root.classList.remove('light');
       root.classList.add('dark');
     }
-
-    localStorage.setItem('ieee_theme', theme);
-  }, [theme]);
-
-  // Toggle theme
-  const toggleTheme = useCallback(() => {
-    setTheme((previousTheme) =>
-      previousTheme === 'dark' ? 'light' : 'dark'
-    );
+    localStorage.setItem('ieee_theme', nextTheme);
   }, []);
+
+  // Apply theme synchronously before paint
+  useLayoutEffect(() => {
+    themeRef.current = theme;
+    applyThemeToRoot(theme);
+  }, [theme, applyThemeToRoot]);
+
+  useEffect(() => () => {
+    if (themeTransitionTimerRef.current) {
+      clearTimeout(themeTransitionTimerRef.current);
+    }
+  }, []);
+
+  // Toggle theme with smooth cross-fade (View Transitions API + CSS fallback)
+  const toggleTheme = useCallback(() => {
+    const nextTheme = themeRef.current === 'dark' ? 'light' : 'dark';
+    const root = document.documentElement;
+
+    if (prefersReducedMotion()) {
+      setTheme(nextTheme);
+      return;
+    }
+
+    if (typeof document.startViewTransition === 'function') {
+      try {
+        document.startViewTransition(() => {
+          themeRef.current = nextTheme;
+          applyThemeToRoot(nextTheme);
+          flushSync(() => setTheme(nextTheme));
+        });
+        return;
+      } catch {
+        // Fall through to CSS class transition
+      }
+    }
+
+    root.classList.add('theme-transition');
+    if (themeTransitionTimerRef.current) {
+      clearTimeout(themeTransitionTimerRef.current);
+    }
+    themeTransitionTimerRef.current = setTimeout(() => {
+      root.classList.remove('theme-transition');
+      themeTransitionTimerRef.current = null;
+    }, 420);
+    setTheme(nextTheme);
+  }, [applyThemeToRoot]);
 
   const handleCloseAuth = useCallback(() => {
     setAuthModalOpen(false);
