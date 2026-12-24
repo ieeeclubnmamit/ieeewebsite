@@ -69,6 +69,48 @@ function extractMemberNumberFromLocation(loc) {
   }
 }
 
+function probePassEndpoint(passUrl, method, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const request = https.request(
+      passUrl,
+      {
+        method,
+        headers: { 'User-Agent': 'curl/8.4.0' },
+        timeout: timeoutMs,
+      },
+      (response) => {
+        if (settled) return;
+        settled = true;
+        const result = {
+          statusCode: response.statusCode || 500,
+          location: response.headers.location || '',
+        };
+        // Only headers are needed; abort immediately so GET never downloads a body
+        request.destroy();
+        resolve(result);
+      }
+    );
+
+    request.on('timeout', () => {
+      if (settled) return;
+      settled = true;
+      request.destroy();
+      const err = new Error('UPSTREAM_TIMEOUT');
+      err.code = 'UPSTREAM_TIMEOUT';
+      reject(err);
+    });
+
+    request.on('error', (err) => {
+      if (settled) return;
+      settled = true;
+      reject(err);
+    });
+
+    request.end();
+  });
+}
+
 /**
  * GET /api/resolve-ieee-pass
  * Protected IEEE pass resolver with strict SSRF allowlist, DNS IP validation, and rate limiting.
@@ -111,72 +153,59 @@ router.get('/resolve-ieee-pass', requireAuth, requireVerifiedEmail, passResolver
     });
   }
 
-  let settled = false;
-  const finish = (statusCode, payload) => {
-    if (settled || res.headersSent) return;
-    settled = true;
-    res.status(statusCode).json(payload);
-  };
-
   try {
-    const request = https.request(
-      passUrl,
-      {
-        method: 'HEAD',
-        headers: { 'User-Agent': 'curl/8.4.0' },
-        timeout: 4000,
-      },
-      (response) => {
-        if ((response.statusCode || 500) >= 400) {
-          return finish(422, {
-            success: false,
-            status: 'unverified',
-            error: `IEEE pass verification failed with upstream status ${response.statusCode}.`,
-          });
-        }
-
-        const loc = response.headers.location || '';
-        const memberNumber = extractMemberNumberFromLocation(loc);
-
-        if (!memberNumber) {
-          return finish(422, {
-            success: false,
-            status: 'unverified',
-            error: 'Could not verify a valid IEEE Member ID from this digital pass.',
-          });
-        }
-
-        const result = {
-          success: true,
-          passUrl,
-          memberNumber,
-          status: 'verified',
-        };
-        cacheService.set(cacheKey, result, config.cacheTtlSeconds.passResolver).catch(() => {});
-        return finish(200, result);
+    let response;
+    try {
+      response = await probePassEndpoint(passUrl, 'HEAD', 4500);
+      if (response.statusCode === 405 || response.statusCode === 501) {
+        response = await probePassEndpoint(passUrl, 'GET', 4500);
       }
-    );
+    } catch (err) {
+      if (err?.code === 'UPSTREAM_TIMEOUT') {
+        response = await probePassEndpoint(passUrl, 'GET', 4500);
+      } else {
+        throw err;
+      }
+    }
 
-    request.on('timeout', () => {
-      request.destroy();
-      return finish(504, {
+    if (response.statusCode >= 400) {
+      return res.status(422).json({
         success: false,
         status: 'unverified',
-        error: 'Upstream IEEE pass verification timed out.',
+        error: `IEEE pass verification failed with upstream status ${response.statusCode}.`,
       });
-    });
+    }
 
-    request.on('error', () => {
-      return finish(502, {
+    const memberNumber = extractMemberNumberFromLocation(response.location);
+    if (!memberNumber) {
+      return res.status(422).json({
         success: false,
         status: 'unverified',
-        error: 'Unable to reach IEEE pass verification service.',
+        error: 'Could not verify a valid IEEE Member ID from this digital pass.',
       });
-    });
+    }
 
-    request.end();
-  } catch {
-    return finish(500, { success: false, status: 'unverified', error: 'Pass verification failed.' });
+    const result = {
+      success: true,
+      passUrl,
+      memberNumber,
+      status: 'verified',
+    };
+    cacheService.set(cacheKey, result, config.cacheTtlSeconds.passResolver).catch(() => {});
+    return res.status(200).json(result);
+  } catch (err) {
+    if (err?.code === 'UPSTREAM_TIMEOUT') {
+      return res.status(504).json({
+        success: false,
+        status: 'unverified',
+        error: 'Upstream IEEE pass verification timed out. Please try again in a few seconds.',
+      });
+    }
+    return res.status(502).json({
+      success: false,
+      status: 'unverified',
+      error: 'Unable to reach IEEE pass verification service.',
+    });
   }
 });
 

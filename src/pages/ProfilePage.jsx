@@ -257,6 +257,13 @@ export default function ProfilePage({ authUser, authLoading = false, onOpenAuth 
               merged[key] === '';
             if (isMissing && value !== '' && value !== null) updates[key] = value;
           }
+          // Strip USN prefix if backend initialized profile name from raw Google Workspace displayName (e.g. "NNM24IS127 MOHAMMED AJMAL")
+          if (hasValue(merged.name)) {
+            const parsedStoredName = parseNmamitIdentity(merged.name);
+            if (parsedStoredName?.name && parsedStoredName.name !== 'IEEE Member') {
+              updates.name = parsedStoredName.name;
+            }
+          }
           if (!Array.isArray(merged.achievements)) updates.achievements = [];
           if (!merged.socialLinks && !merged.socials) {
             updates.socialLinks = { linkedin: '', github: '', instagram: '', website: '' };
